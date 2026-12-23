@@ -4,6 +4,7 @@ import uuid
 from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile, status
 from pydantic import BaseModel
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
@@ -291,21 +292,28 @@ async def end_session(
     })
     report_payload = graph_out["report"]
 
-    db.add(
-        SessionReport(
-            session_id=session.id,
-            summary=report_payload["summary"],
-            report_json=report_payload,
+    try:
+        db.add(
+            SessionReport(
+                session_id=session.id,
+                summary=report_payload["summary"],
+                report_json=report_payload,
+            )
         )
-    )
 
-    progress = await db.scalar(select(UserProgress).where(UserProgress.user_id == user.id))
-    if progress:
-        progress.completed_sessions += 1
-        progress.total_seconds += session.duration_seconds
-        progress.last_session_at = now
+        progress = await db.scalar(select(UserProgress).where(UserProgress.user_id == user.id))
+        if progress:
+            progress.completed_sessions += 1
+            progress.total_seconds += session.duration_seconds
+            progress.last_session_at = now
 
-    await db.commit()
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        winner = await db.scalar(select(SessionReport).where(SessionReport.session_id == session_id))
+        if winner:
+            return winner.report_json
+        raise
     return report_payload
 
 

@@ -5,16 +5,48 @@ import { apiFetch } from '../api/client';
 export default function ReportPage() {
   const { id } = useParams<{ id: string }>();
   const [report, setReport] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    apiFetch(`/sessions/${id}`).then((data) => {
-      if (data.report) {
-        setReport(data.report);
-      } else {
-        apiFetch(`/sessions/${id}/end`, { method: 'POST' }).then(setReport);
+    const controller = new AbortController();
+    let cancelled = false;
+
+    async function loadReport() {
+      try {
+        const data = await apiFetch(`/sessions/${id}`, { signal: controller.signal });
+        if (cancelled) return;
+        if (data.report) {
+          setReport(data.report);
+          return;
+        }
+        const ended = await apiFetch(`/sessions/${id}/end`, {
+          method: 'POST',
+          signal: controller.signal,
+        });
+        if (!cancelled) setReport(ended);
+      } catch (err: any) {
+        if (cancelled || err?.name === 'AbortError') return;
+        setError(err?.message || 'Could not load session report.');
       }
-    });
+    }
+
+    loadReport();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
   }, [id]);
+
+  if (error) {
+    return (
+      <main className="max-w-2xl mx-auto p-6 space-y-4">
+        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl">{error}</div>
+        <Link to="/dashboard" className="inline-block px-4 py-2 rounded-xl bg-slate-200 text-slate-800 font-semibold">
+          Back to Dashboard
+        </Link>
+      </main>
+    );
+  }
 
   if (!report) {
     return <div className="p-8 text-center text-xl">Generating your session report...</div>;

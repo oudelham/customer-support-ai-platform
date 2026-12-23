@@ -27,4 +27,8 @@ class OpenAISTTProvider(STTProvider):
 
 
 def get_stt_provider() -> STTProvider:
+    if settings.use_mock_ai:
+        from app.ai.providers.mock import MockSTTProvider
+
+        return MockSTTProvider()  # type: ignore[return-value]
     return OpenAISTTProvider()

@@ -27,4 +27,8 @@ class OpenAITTSProvider(TTSProvider):
 
 
 def get_tts_provider() -> TTSProvider:
+    if settings.use_mock_ai:
+        from app.ai.providers.mock import MockTTSProvider
+
+        return MockTTSProvider()  # type: ignore[return-value]
     return OpenAITTSProvider()

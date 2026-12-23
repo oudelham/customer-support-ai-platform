@@ -13,11 +13,17 @@ class Settings(BaseSettings):
     FRONTEND_ORIGIN: str = "http://localhost:5173"
 
     OPENAI_API_KEY: str = ""
+    USE_MOCK_AI: bool = True
     LLM_MODEL: str = "gpt-4o-mini"
     STT_MODEL: str = "whisper-1"
     TTS_MODEL: str = "tts-1"
     TTS_VOICE: str = "alloy"
     DAILY_TURN_CAP: int = 50
+
+    @property
+    def use_mock_ai(self) -> bool:
+        key = self.OPENAI_API_KEY.strip()
+        return self.USE_MOCK_AI or not key or key == "sk-your-key-here"
 
 
 settings = Settings()

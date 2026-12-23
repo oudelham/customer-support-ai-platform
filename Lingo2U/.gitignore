@@ -1,3 +1,9 @@
+# --- generated automatically by Python’s package installer ---
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+dist/
+
 # --- AI Agent & Environment Specifics ---
 .env
 *.env

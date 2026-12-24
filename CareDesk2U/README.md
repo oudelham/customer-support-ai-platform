@@ -1,6 +1,10 @@
-# CareDesk2u — Java + Python + React
+# CareDesk2U (MVP in progress)
 
 This is a Customer Support AI Platform  end-to-end stack.
+
+## App Status - Bug Fixing & Feature Implementation
+
+Multiple bugs have been fixed, and we expect many more to be identified and resolved as testing continues. Right now, the app is not yet a Minimum Viable Product (MVP); additional features still need to be implemented to reach the MVP stage, which is expected to take a few months of development.
 
 ## Architecture
 

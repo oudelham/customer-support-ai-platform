@@ -1,6 +1,8 @@
-from abc import ABC, abstractmethod
 import base64
+from abc import ABC, abstractmethod
+
 from openai import AsyncOpenAI
+
 from app.core.config import settings
 
 

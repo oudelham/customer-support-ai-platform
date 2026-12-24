@@ -1,4 +1,5 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
@@ -87,7 +88,7 @@ async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)):
 async def refresh(payload: RefreshRequest, db: AsyncSession = Depends(get_db)):
     hashed = hash_token(payload.refresh_token)
     stored = await db.scalar(select(RefreshToken).where(RefreshToken.token_hash == hashed))
-    if not stored or stored.revoked or stored.expires_at < datetime.now(timezone.utc):
+    if not stored or stored.revoked or stored.expires_at < datetime.now(UTC):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail={"error": "INVALID_REFRESH_TOKEN", "message": "Please log in again."},

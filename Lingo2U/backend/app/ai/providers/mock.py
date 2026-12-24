@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import base64
 import re
-from typing import Any, Type, TypeVar
+from typing import Any, TypeVar
 
 from langchain_core.messages import AIMessage, BaseMessage
 from pydantic import BaseModel
@@ -50,12 +50,12 @@ _SAMPLE_CORRECTIONS: list[tuple[str, str, str, str, str]] = [
 class _MockStructuredRunnable:
     """Mimics LangChain's structured-output runnable for deterministic local runs."""
 
-    def __init__(self, schema: Type[T]):
+    def __init__(self, schema: type[T]):
         self.schema = schema
 
     async def ainvoke(self, messages: list[BaseMessage]) -> Any:
         human = str(messages[-1].content) if messages else ""
-        match = re.search(r"<learner_input>(.*?)</learner_input>", human, re.S)
+        match = re.search(r"<learner_input>(.*?)</learner_input>", human, re.DOTALL)
         text = (match.group(1) if match else human).strip()
         lowered = text.lower()
 
@@ -76,7 +76,7 @@ class _MockStructuredRunnable:
                     return CorrectionOutput(
                         has_error=True,
                         original=text,
-                        corrected=re.sub(pattern, replacement, text, flags=re.I),
+                        corrected=re.sub(pattern, replacement, text, flags=re.IGNORECASE),
                         reason=reason,
                         error_type=error_type,  # type: ignore[arg-type]
                     )
@@ -134,7 +134,7 @@ class MockLLMProvider:
     def get_chat_model(self, temperature: float = 0.4) -> _MockChatRunnable:
         return _MockChatRunnable()
 
-    def get_structured_model(self, schema: Type[T], temperature: float = 0.1) -> _MockStructuredRunnable:
+    def get_structured_model(self, schema: type[T], temperature: float = 0.1) -> _MockStructuredRunnable:
         return _MockStructuredRunnable(schema)
 
 

@@ -1,7 +1,9 @@
 from typing import TypedDict
-from pydantic import BaseModel, Field
-from langgraph.graph import END, START, StateGraph
+
 from langchain_core.messages import HumanMessage, SystemMessage
+from langgraph.graph import END, START, StateGraph
+from pydantic import BaseModel, Field
+
 from app.ai.providers.llm import get_llm_provider
 
 
@@ -35,7 +37,7 @@ class ReportState(TypedDict):
 
 
 async def collect_node(state: ReportState) -> dict:
-    return state
+    return {}
 
 
 async def rank_mistakes_node(state: ReportState) -> dict:

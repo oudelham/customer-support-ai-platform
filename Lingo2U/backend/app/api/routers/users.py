@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.api.deps import get_current_user
 from app.db.models import MistakeStat, Session, User, UserProfile, UserProgress
 from app.db.session import get_db

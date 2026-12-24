@@ -1,5 +1,5 @@
 from langgraph.graph import END, START, StateGraph
-from app.ai.graph.state import TutorState
+
 from app.ai.graph.nodes import (
     check_grammar_node,
     finalize_node,
@@ -8,6 +8,7 @@ from app.ai.graph.nodes import (
     translate_explanation_node,
     understand_node,
 )
+from app.ai.graph.state import TutorState
 
 
 def build_tutor_graph():

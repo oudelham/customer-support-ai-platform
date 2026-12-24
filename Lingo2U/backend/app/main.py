@@ -1,11 +1,12 @@
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routers import auth, progress, scenarios, sessions, users
 from app.ai.scenarios.seed_data import seed_scenarios
+from app.api.routers import auth, progress, scenarios, sessions, users
 from app.core.config import settings
 from app.db.models import Base
 from app.db.session import AsyncSessionLocal, engine

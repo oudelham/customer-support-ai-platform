@@ -1,9 +1,13 @@
+from collections import OrderedDict
 from datetime import date
+
 from fastapi import HTTPException, status
+
 from app.core.config import settings
 
 _daily_counts: dict[tuple[str, date], int] = {}
-_seen_idempotency_keys: set[str] = set()
+_seen_idempotency_keys: OrderedDict[str, None] = OrderedDict()
+_MAX_IDEMPOTENCY_KEYS = 10_000
 
 
 def check_daily_turn_limit(user_id: str) -> None:
@@ -28,4 +32,6 @@ def check_idempotency(idempotency_key: str | None) -> None:
             status_code=status.HTTP_409_CONFLICT,
             detail={"error": "DUPLICATE_TURN", "message": "This turn was already submitted."},
         )
-    _seen_idempotency_keys.add(idempotency_key)
+    _seen_idempotency_keys[idempotency_key] = None
+    if len(_seen_idempotency_keys) > _MAX_IDEMPOTENCY_KEYS:
+        _seen_idempotency_keys.popitem(last=False)

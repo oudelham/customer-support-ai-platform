@@ -6,7 +6,7 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "postgresql+asyncpg://Lingo2U:Lingo2U_dev@localhost:5432/Lingo2U"
     SYNC_DATABASE_URL: str = "postgresql+psycopg://Lingo2U:Lingo2U_dev@localhost:5432/Lingo2U"
-    JWT_SECRET_KEY: str = "dev-secret-change-in-prod"
+    JWT_SECRET_KEY: str = "dev-secret-key-change-in-production-32b"
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7

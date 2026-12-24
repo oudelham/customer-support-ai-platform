@@ -1,5 +1,7 @@
 from pathlib import Path
+
 from langchain_core.messages import HumanMessage, SystemMessage
+
 from app.ai.graph.state import (
     CorrectionOutput,
     LevelGuardOutput,
@@ -75,6 +77,14 @@ async def generate_reply_node(state: TutorState) -> dict:
         return {
             "tutor_reply": "I did not hear that clearly. Could you try saying it again?"
         }
+    if intent == "repeat":
+        last_tutor = next(
+            (m["content"] for m in reversed(state["history"]) if m["role"] == "tutor"),
+            None,
+        )
+        if last_tutor:
+            return {"tutor_reply": f"Of course! Let me say that again. {last_tutor}"}
+        return {"tutor_reply": "Sure! Let us start again. How can I help you today?"}
     if intent == "needs_help":
         examples = ", or ".join(f"'{p}'" for p in scenario["target_patterns"][:2])
         return {
@@ -154,4 +164,4 @@ async def translate_explanation_node(state: TutorState) -> dict:
 
 
 async def finalize_node(state: TutorState) -> dict:
-    return state
+    return {}

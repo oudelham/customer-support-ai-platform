@@ -1,17 +1,18 @@
-from datetime import datetime, timezone
 import time
 import uuid
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, File, Header, HTTPException, UploadFile, status
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
 from app.ai.graph.builder import tutor_graph
 from app.ai.graph.report_graph import report_graph
 from app.ai.providers.stt import get_stt_provider
 from app.ai.providers.tts import get_tts_provider
+from app.api.deps import get_current_user
 from app.core.audio_utils import sanitize_and_moderate_text, validate_audio_duration
 from app.core.rate_limit import check_daily_turn_limit, check_idempotency
 from app.db.models import (
@@ -93,6 +94,8 @@ async def _process_learner_turn(
     t0 = time.perf_counter()
     clean_text = sanitize_and_moderate_text(user_text)
     scenario = await db.get(Scenario, session.scenario_id)
+    if not scenario:
+        raise HTTPException(status_code=404, detail={"error": "NOT_FOUND", "message": "Scenario not found."})
     profile = await db.scalar(select(UserProfile).where(UserProfile.user_id == user.id))
 
     past_msgs = (
@@ -193,6 +196,7 @@ async def submit_voice_turn(
     session_id: uuid.UUID,
     audio: UploadFile = File(...),
     x_idempotency_key: str | None = Header(default=None),
+    x_audio_duration: float | None = Header(default=None),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -208,7 +212,7 @@ async def submit_voice_turn(
         raise HTTPException(status_code=400, detail={"error": "INVALID_AUDIO_TYPE", "message": "Unsupported audio format."})
 
     audio_bytes = await audio.read()
-    validate_audio_duration(audio_bytes)
+    validate_audio_duration(audio_bytes, x_audio_duration)
 
     transcript = await get_stt_provider().transcribe(audio_bytes, audio.filename or "speech.webm")
     if not transcript:
@@ -232,6 +236,8 @@ async def get_help_samples(
     if not session:
         raise HTTPException(status_code=404, detail={"error": "NOT_FOUND", "message": "Session not found."})
     scenario = await db.get(Scenario, session.scenario_id)
+    if not scenario:
+        raise HTTPException(status_code=404, detail={"error": "NOT_FOUND", "message": "Scenario not found."})
     return {"samples": scenario.target_patterns[:3]}
 
 
@@ -239,8 +245,12 @@ async def get_help_samples(
 async def get_slow_audio(
     session_id: uuid.UUID,
     payload: SlowTTSRequest,
-    _: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
+    session = await db.scalar(select(Session).where(Session.id == session_id, Session.user_id == user.id))
+    if not session:
+        raise HTTPException(status_code=404, detail={"error": "NOT_FOUND", "message": "Session not found."})
     audio_b64 = await get_tts_provider().synthesize_base64(payload.text, slow=True)
     return {"audio_base64": audio_b64}
 
@@ -259,12 +269,14 @@ async def end_session(
     if existing_report:
         return existing_report.report_json
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     session.ended_at = now
     session.status = "completed"
     session.duration_seconds = max(1, int((now - session.started_at).total_seconds()))
 
     scenario = await db.get(Scenario, session.scenario_id)
+    if not scenario:
+        raise HTTPException(status_code=404, detail={"error": "NOT_FOUND", "message": "Scenario not found."})
     msgs = (
         await db.scalars(
             select(Message).where(Message.session_id == session.id).order_by(Message.created_at.asc())
@@ -354,6 +366,8 @@ async def get_session_detail(
         raise HTTPException(status_code=404, detail={"error": "NOT_FOUND", "message": "Session not found."})
 
     scenario = await db.get(Scenario, session.scenario_id)
+    if not scenario:
+        raise HTTPException(status_code=404, detail={"error": "NOT_FOUND", "message": "Scenario not found."})
     msgs = (
         await db.scalars(
             select(Message).where(Message.session_id == session.id).order_by(Message.created_at.asc())

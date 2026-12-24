@@ -1,8 +1,10 @@
 from abc import ABC, abstractmethod
-from typing import Any, Type, TypeVar
-from pydantic import BaseModel, SecretStr
-from langchain_openai import ChatOpenAI
+from typing import Any, TypeVar
+
 from langchain_core.language_models import BaseChatModel
+from langchain_openai import ChatOpenAI
+from pydantic import BaseModel, SecretStr
+
 from app.core.config import settings
 
 T = TypeVar("T", bound=BaseModel)
@@ -14,7 +16,7 @@ class LLMProvider(ABC):
         pass
 
     @abstractmethod
-    def get_structured_model(self, schema: Type[T], temperature: float = 0.1) -> Any:
+    def get_structured_model(self, schema: type[T], temperature: float = 0.1) -> Any:
         pass
 
 
@@ -26,7 +28,7 @@ class OpenAILLMProvider(LLMProvider):
             temperature=temperature,
         )
 
-    def get_structured_model(self, schema: Type[T], temperature: float = 0.1):
+    def get_structured_model(self, schema: type[T], temperature: float = 0.1):
         model = self.get_chat_model(temperature=temperature)
         return model.with_structured_output(schema)
 

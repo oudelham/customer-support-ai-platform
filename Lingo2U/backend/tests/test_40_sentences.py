@@ -1,5 +1,7 @@
-import pytest
 from unittest.mock import AsyncMock, patch
+
+import pytest
+
 from app.ai.graph.builder import tutor_graph
 from app.ai.graph.report_graph import report_graph
 from app.ai.graph.state import CorrectionOutput, UnderstandResult

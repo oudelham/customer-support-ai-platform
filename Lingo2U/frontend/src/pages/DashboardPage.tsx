@@ -1,41 +1,49 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiFetch } from '../api/client';
+import NavHeader from '../components/NavHeader';
 
 export default function DashboardPage() {
   const navigate = useNavigate();
   const [scenarios, setScenarios] = useState<any[]>([]);
   const [progress, setProgress] = useState<any>(null);
-  const [recentSessions, setRecentSessions] = useState<any[]>([]);
+  const [allSessions, setAllSessions] = useState<any[]>([]);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    apiFetch('/scenarios').then(setScenarios);
-    apiFetch('/progress').then(setProgress);
-    apiFetch('/sessions').then((list) => setRecentSessions(list.slice(0, 3)));
+    Promise.all([
+      apiFetch('/scenarios').then(setScenarios),
+      apiFetch('/progress').then(setProgress),
+      apiFetch('/sessions').then(setAllSessions),
+    ]).catch((err: any) => setError(err?.message || 'Failed to load dashboard.'));
   }, []);
 
   const startRecommended = async (scenarioId: string) => {
-    const res = await apiFetch('/sessions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ scenario_id: scenarioId }),
-    });
-    navigate(`/session/${res.session_id}`);
+    try {
+      const res = await apiFetch('/sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scenario_id: scenarioId }),
+      });
+      navigate(`/session/${res.session_id}`);
+    } catch (err: any) {
+      setError(err?.message || 'Could not start session.');
+    }
   };
 
-  const recommended = scenarios[0];
+  const completedTitles = new Set(
+    allSessions.filter((s) => s.status === 'completed').map((s) => s.scenario_title)
+  );
+  const recommended = scenarios.find((s) => !completedTitles.has(s.title)) || scenarios[0];
+  const recentSessions = allSessions.slice(0, 3);
 
   return (
-    <main className="max-w-3xl mx-auto p-6 space-y-6">
-      <header className="flex justify-between items-center">
-        <h1 className="text-3xl font-bold">Lingo2U</h1>
-        <nav className="flex gap-4 text-base font-medium text-blue-600">
-          <Link to="/scenarios">Scenarios</Link>
-          <Link to="/history">History</Link>
-          <Link to="/progress">Progress</Link>
-          <Link to="/settings">Settings</Link>
-        </nav>
-      </header>
+    <main className="max-w-3xl mx-auto p-4 sm:p-6 space-y-6">
+      <NavHeader />
+
+      {error && (
+        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-sm">{error}</div>
+      )}
 
       {recommended && (
         <section className="bg-blue-600 text-white rounded-2xl p-6 space-y-3">
@@ -73,16 +81,33 @@ export default function DashboardPage() {
         ) : (
           <ul className="divide-y divide-slate-100">
             {recentSessions.map((s) => (
-              <li key={s.id} className="py-3 flex justify-between items-center">
+              <li key={s.id} className="py-3 flex justify-between items-center gap-3">
                 <div>
-                  <div className="font-semibold">{s.scenario_title}</div>
+                  <div className="font-semibold flex items-center gap-2">
+                    <span>{s.scenario_title}</span>
+                    <span
+                      className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                        s.status === 'active'
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-emerald-100 text-emerald-800'
+                      }`}
+                    >
+                      {s.status}
+                    </span>
+                  </div>
                   <div className="text-sm text-slate-500">
                     {new Date(s.started_at).toLocaleDateString()}
                   </div>
                 </div>
-                <Link to={`/session/${s.id}/report`} className="text-blue-600 font-semibold">
-                  View Report
-                </Link>
+                {s.status === 'active' ? (
+                  <Link to={`/session/${s.id}`} className="text-blue-600 font-semibold shrink-0">
+                    Continue
+                  </Link>
+                ) : (
+                  <Link to={`/session/${s.id}/report`} className="text-blue-600 font-semibold shrink-0">
+                    View Report
+                  </Link>
+                )}
               </li>
             ))}
           </ul>

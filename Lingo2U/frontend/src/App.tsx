@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuthStore } from './store/authStore';
 
@@ -24,6 +24,22 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function NotFoundPage() {
+  const accessToken = useAuthStore((s) => s.accessToken);
+  return (
+    <main className="max-w-md mx-auto min-h-screen flex flex-col items-center justify-center p-6 text-center space-y-4">
+      <h1 className="text-4xl font-bold text-slate-900">404</h1>
+      <p className="text-slate-600 text-lg">Sorry, we could not find that page.</p>
+      <Link
+        to={accessToken ? '/dashboard' : '/'}
+        className="px-6 py-3 rounded-xl bg-blue-600 text-white font-bold"
+      >
+        {accessToken ? 'Back to Dashboard' : 'Go Home'}
+      </Link>
+    </main>
+  );
+}
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -41,6 +57,7 @@ export default function App() {
             <Route path="/history" element={<ProtectedRoute><HistoryPage /></ProtectedRoute>} />
             <Route path="/progress" element={<ProtectedRoute><ProgressPage /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><SettingsPage /></ProtectedRoute>} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </div>
       </BrowserRouter>

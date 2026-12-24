@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { HelpCircle, Mic, Send, Turtle, Volume2, XCircle } from 'lucide-react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, HelpCircle, Mic, Send, Turtle, Volume2, XCircle } from 'lucide-react';
 import { apiFetch } from '../api/client';
 
 type MicState = 'idle' | 'recording' | 'processing' | 'speaking';
@@ -54,15 +54,19 @@ export default function SessionPage() {
   };
 
   useEffect(() => {
-    apiFetch(`/sessions/${sessionId}`).then((data) => {
-      setMessages(
-        data.messages.map((m: any) => ({
-          role: m.role,
-          text: m.content,
-          correction: m.correction,
-        }))
-      );
-    });
+    apiFetch(`/sessions/${sessionId}`)
+      .then((data) => {
+        setMessages(
+          data.messages.map((m: any) => ({
+            role: m.role,
+            text: m.content,
+            correction: m.correction,
+          }))
+        );
+      })
+      .catch((err: any) => {
+        setErrorMsg(err?.message || 'Could not load session.');
+      });
   }, [sessionId]);
 
   const startRecording = async () => {
@@ -129,8 +133,8 @@ export default function SessionPage() {
         setErrorMsg(res.tutor_text);
         setMicState('idle');
       }
-    } catch {
-      setErrorMsg('Connection interrupted. Please try sending your reply again.');
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Connection interrupted. Please try sending your reply again.');
       setMicState('idle');
     }
   };
@@ -157,44 +161,62 @@ export default function SessionPage() {
         { role: 'user', text: res.transcript, correction: res.correction },
         { role: 'tutor', text: res.tutor_text, audioBase64: res.audio_base64 },
       ]);
+      setSamples([]);
       if (res.audio_base64) playBase64Audio(res.audio_base64);
       else setMicState('idle');
-    } catch {
+    } catch (err: any) {
       setTextInput(text);
-      setErrorMsg('Could not send message. Please press Send to retry.');
+      setErrorMsg(err?.message || 'Could not send message. Please press Send to retry.');
       setMicState('idle');
     }
   };
 
   const handleSlowPlay = async (text: string) => {
-    const res = await apiFetch(`/sessions/${sessionId}/slow-tts`, {
-      method: 'POST',
-      body: JSON.stringify({ text }),
-      headers: { 'Content-Type': 'application/json' },
-    });
-    if (res.audio_base64) playBase64Audio(res.audio_base64);
+    try {
+      const res = await apiFetch(`/sessions/${sessionId}/slow-tts`, {
+        method: 'POST',
+        body: JSON.stringify({ text }),
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (res.audio_base64) playBase64Audio(res.audio_base64);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Could not play audio.');
+    }
   };
 
   const handleHelp = async () => {
-    const res = await apiFetch(`/sessions/${sessionId}/help`, { method: 'POST' });
-    setSamples(res.samples || []);
+    try {
+      const res = await apiFetch(`/sessions/${sessionId}/help`, { method: 'POST' });
+      setSamples(res.samples || []);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Could not load sample answers.');
+    }
   };
 
   const handleEndSession = async () => {
-    await apiFetch(`/sessions/${sessionId}/end`, { method: 'POST' });
-    navigate(`/session/${sessionId}/report`);
+    try {
+      await apiFetch(`/sessions/${sessionId}/end`, { method: 'POST' });
+      navigate(`/session/${sessionId}/report`);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Could not end session.');
+    }
   };
 
   return (
-    <div className="max-w-2xl mx-auto min-h-screen flex flex-col p-4">
-      <header className="flex items-center justify-between py-3 border-b border-slate-200">
-        <div>
-          <h1 className="text-xl font-bold">Sam (AI Tutor)</h1>
-          <p className="text-sm text-slate-600">Speak slowly and clearly</p>
+    <div className="max-w-2xl mx-auto h-dvh flex flex-col p-3 sm:p-4 overflow-hidden">
+      <header className="flex items-center justify-between gap-2 py-3 border-b border-slate-200 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <Link to="/dashboard" aria-label="Back to Dashboard" className="text-slate-600 hover:text-slate-900">
+            <ArrowLeft className="w-5 h-5" />
+          </Link>
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-xl font-bold truncate">Sam (AI Tutor)</h1>
+            <p className="text-xs sm:text-sm text-slate-600">Speak slowly and clearly</p>
+          </div>
         </div>
         <button
           onClick={handleEndSession}
-          className="flex items-center gap-1 px-4 py-2 rounded-lg bg-rose-100 text-rose-800 font-semibold hover:bg-rose-200"
+          className="flex items-center gap-1 px-3 sm:px-4 py-2 rounded-lg bg-rose-100 text-rose-800 font-semibold hover:bg-rose-200 shrink-0 text-sm sm:text-base"
         >
           <XCircle className="w-5 h-5" /> End Practice
         </button>
@@ -266,26 +288,33 @@ export default function SessionPage() {
       </div>
 
       {samples.length > 0 && (
-        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 mb-3">
-          <p className="text-sm font-bold text-emerald-900 mb-1">Try saying one of these:</p>
-          <ul className="list-disc list-inside text-base text-emerald-800 space-y-1">
+        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 mb-3 shrink-0">
+          <p className="text-sm font-bold text-emerald-900 mb-2">Tap a sample to use it:</p>
+          <div className="flex flex-wrap gap-2">
             {samples.map((s, i) => (
-              <li key={i}>{s}</li>
+              <button
+                key={i}
+                type="button"
+                onClick={() => setTextInput(s)}
+                className="text-left text-sm px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100"
+              >
+                {s}
+              </button>
             ))}
-          </ul>
+          </div>
         </div>
       )}
 
       {errorMsg && (
-        <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-3 mb-3 text-sm">{errorMsg}</div>
+        <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-3 mb-3 text-sm shrink-0">{errorMsg}</div>
       )}
 
-      <footer className="pt-3 border-t border-slate-200 space-y-3">
-        <div className="flex items-center justify-between gap-4">
+      <footer className="pt-3 border-t border-slate-200 space-y-3 shrink-0">
+        <div className="flex items-center justify-between gap-2 sm:gap-4">
           <button
             type="button"
             onClick={handleHelp}
-            className="flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-200 text-slate-800 font-semibold"
+            className="flex items-center gap-2 px-3 sm:px-4 py-3 rounded-xl bg-slate-200 text-slate-800 font-semibold shrink-0 text-sm sm:text-base"
           >
             <HelpCircle className="w-5 h-5" /> Help me
           </button>
@@ -297,7 +326,7 @@ export default function SessionPage() {
             onTouchStart={startRecording}
             onTouchEnd={stopRecording}
             disabled={micState === 'processing'}
-            className={`flex-1 py-4 rounded-2xl font-bold text-lg flex items-center justify-center gap-2 transition ${
+            className={`flex-1 min-w-0 py-3 sm:py-4 px-3 rounded-2xl font-bold text-base sm:text-lg flex items-center justify-center gap-2 transition ${
               micState === 'recording'
                 ? 'bg-rose-600 text-white animate-pulse'
                 : micState === 'processing'
@@ -305,11 +334,13 @@ export default function SessionPage() {
                 : 'bg-blue-600 text-white hover:bg-blue-700'
             }`}
           >
-            <Mic className="w-6 h-6" />
-            {micState === 'idle' && 'Hold to Speak'}
-            {micState === 'recording' && 'Listening... Release to Send'}
-            {micState === 'processing' && 'Sam is thinking...'}
-            {micState === 'speaking' && 'Sam is speaking...'}
+            <Mic className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
+            <span className="truncate">
+              {micState === 'idle' && 'Hold to Speak'}
+              {micState === 'recording' && 'Listening... Release to Send'}
+              {micState === 'processing' && 'Sam is thinking...'}
+              {micState === 'speaking' && 'Sam is speaking...'}
+            </span>
           </button>
         </div>
 
@@ -319,12 +350,12 @@ export default function SessionPage() {
             value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
             placeholder="Or type your answer in English..."
-            className="flex-1 rounded-xl border border-slate-300 px-4 py-3 text-base"
+            className="flex-1 min-w-0 rounded-xl border border-slate-300 px-3 sm:px-4 py-3 text-base"
           />
           <button
             type="submit"
             disabled={micState === 'processing'}
-            className="px-5 py-3 rounded-xl bg-slate-800 text-white font-semibold flex items-center gap-1"
+            className="px-4 sm:px-5 py-3 rounded-xl bg-slate-800 text-white font-semibold flex items-center gap-1 shrink-0"
           >
             <Send className="w-4 h-4" /> Send
           </button>

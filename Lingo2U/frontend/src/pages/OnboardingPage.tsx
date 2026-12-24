@@ -8,32 +8,40 @@ export default function OnboardingPage() {
   const [goal, setGoal] = useState('daily_life');
   const [level, setLevel] = useState<'A1' | 'A2'>('A1');
   const [explainInNative, setExplainInNative] = useState(true);
+  const [error, setError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await apiFetch('/users/me', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        native_language: nativeLanguage,
-        goal,
-        level,
-        explain_in_native: explainInNative,
-        onboarding_completed: true,
-      }),
-    });
-    navigate('/dashboard');
+    setError('');
+    try {
+      await apiFetch('/users/me', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          native_language: nativeLanguage,
+          goal,
+          level,
+          explain_in_native: explainInNative,
+          onboarding_completed: true,
+        }),
+      });
+      navigate('/dashboard');
+    } catch (err: any) {
+      setError(err?.message || 'Could not save preferences.');
+    }
   };
 
   return (
-    <main className="max-w-lg mx-auto p-6 space-y-6">
+    <main className="max-w-lg mx-auto p-6 space-y-4">
       <h1 className="text-3xl font-bold">Welcome to Lingo2U</h1>
       <p className="text-slate-600 text-lg">Let us personalize Sam, your English speaking tutor.</p>
+      {error && <div className="p-3 bg-rose-50 text-rose-700 rounded-lg text-sm">{error}</div>}
 
-      <form onSubmit={handleSubmit} className="space-y-5 bg-white p-6 rounded-2xl border border-slate-200">
+      <form onSubmit={handleSubmit} className="space-y-4 bg-white p-6 rounded-2xl border border-slate-200">
         <div>
-          <label className="block font-semibold mb-2">Your Native Language</label>
+          <label htmlFor="onboard-lang" className="block font-semibold mb-2">Your Native Language</label>
           <select
+            id="onboard-lang"
             value={nativeLanguage}
             onChange={(e) => setNativeLanguage(e.target.value)}
             className="w-full border border-slate-300 rounded-xl p-3 text-lg"
@@ -45,12 +53,14 @@ export default function OnboardingPage() {
             <option value="Mandarin">Mandarin</option>
             <option value="Japanese">Japanese</option>
             <option value="Malay">Malay</option>
+            <option value="English">English</option>
           </select>
         </div>
 
         <div>
-          <label className="block font-semibold mb-2">Your Main Goal</label>
+          <label htmlFor="onboard-goal" className="block font-semibold mb-2">Your Main Goal</label>
           <select
+            id="onboard-goal"
             value={goal}
             onChange={(e) => setGoal(e.target.value)}
             className="w-full border border-slate-300 rounded-xl p-3 text-lg"

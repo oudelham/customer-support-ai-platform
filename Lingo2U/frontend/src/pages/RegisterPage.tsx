@@ -30,32 +30,47 @@ export default function RegisterPage() {
   return (
     <main className="max-w-md mx-auto min-h-screen flex flex-col justify-center p-6">
       <form onSubmit={handleSubmit} className="bg-white p-6 rounded-2xl border border-slate-200 space-y-4">
-        <h1 className="text-2xl font-bold">Create Account</h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-bold">Create Account</h1>
+          <Link to="/" className="text-sm text-blue-600 font-semibold">Home</Link>
+        </div>
         {error && <div className="p-3 bg-rose-50 text-rose-700 rounded-lg text-sm">{error}</div>}
-        <input
-          type="text"
-          placeholder="Your Name"
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-          className="w-full border border-slate-300 rounded-xl p-3"
-        />
-        <input
-          type="email"
-          required
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="w-full border border-slate-300 rounded-xl p-3"
-        />
-        <input
-          type="password"
-          required
-          minLength={8}
-          placeholder="Password (min 8 characters)"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full border border-slate-300 rounded-xl p-3"
-        />
+        <div>
+          <label htmlFor="reg-name" className="block text-sm font-medium text-slate-700 mb-1">Your Name</label>
+          <input
+            id="reg-name"
+            type="text"
+            placeholder="Your Name"
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            className="w-full border border-slate-300 rounded-xl p-3"
+          />
+        </div>
+        <div>
+          <label htmlFor="reg-email" className="block text-sm font-medium text-slate-700 mb-1">Email</label>
+          <input
+            id="reg-email"
+            type="email"
+            required
+            placeholder="Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full border border-slate-300 rounded-xl p-3"
+          />
+        </div>
+        <div>
+          <label htmlFor="reg-password" className="block text-sm font-medium text-slate-700 mb-1">Password</label>
+          <input
+            id="reg-password"
+            type="password"
+            required
+            minLength={8}
+            placeholder="Password (min 8 characters)"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="w-full border border-slate-300 rounded-xl p-3"
+          />
+        </div>
         <button type="submit" className="w-full py-3 rounded-xl bg-blue-600 text-white font-bold">
           Sign Up
         </button>

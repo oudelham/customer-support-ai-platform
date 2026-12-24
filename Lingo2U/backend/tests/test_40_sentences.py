@@ -57,7 +57,7 @@ async def test_40_learner_sentences(sentence: str, intent: str, has_error: bool)
         original=sentence,
         corrected="Corrected version." if has_error else sentence,
         reason="Simple grammar reason under twenty words." if has_error else "",
-        error_type="grammar" if has_error else "none",
+        error_type="other" if has_error else "none",
     )
     reply_msg = AsyncMock()
     reply_msg.content = "Good job! Let us continue our cafe practice. What drink would you like?"
